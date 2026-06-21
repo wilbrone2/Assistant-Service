@@ -1,0 +1,349 @@
+User {
+    id: UUID
+    username: string
+    email: string
+    full_name: string
+    subscription_tier: enum [Free, Pro, Team]
+    Phone_number: string
+    preferred_language: enum [English, Swedish]
+    created_at: timestamp
+    updated_at: timestamp
+    region: string
+    status: string
+    time_zone: string
+}
+
+UserConsent {
+    id: UUID
+    user_id: uuid reference to User.id
+    consent_type: enum [email_access, calendar_access, medication_tracking, ai_processing, caregiver_sharing,sms_notifications, email_notifications]
+    status: enum [granted, revoked]
+    granted_at: timestamp
+    revoked_at: timestamp
+    version: int
+}
+
+Profiles {
+    id: UUID
+    primary_user_id: uuid reference to User.id
+    date_of_birth: date
+    display_name: string
+    profile_type: enum [self, child, caregiver, adult_dependant, guardian, student, other]
+    time_zone: string
+    created_at: timestamp
+    updated_at: timestamp
+}
+
+ConnectedAccounts {
+    id: UUID
+    user_id: uuid reference to User.id
+    provider: enum [google, apple_caldav, microsoft, other]
+    account_email: string
+    encrypted_access_token: string
+    encrypted_refresh_token: string
+    scope: []
+    token_expires_at: timestamp
+    status: tex
+    created_at: timestamp
+    updated_at: timestamp
+}
+
+ScheduleItem {
+    id: UUID
+    profile_id: uuid refrences to Profiles.id
+    created_by_user_id: uuid refrences to User.id
+    title: string
+    description: string
+    item_type: enum [appointment, task, school_event, medication, custom]
+    start_at: timestamp
+    end_at: timestamp
+    all_day: boolean
+    location: string
+    source_text: enum [manual, assistant, medication]
+    status: enum [active, completed, cancelled]
+    recurrence_frequency: enum [none, daily, weekly, monthly, yearly]
+    created_at: timestamp
+    updated_at: timestamp
+}
+
+
+
+DeviceSessions {
+    id: UUID
+    user_id: uuid reference to User.id
+    device_label: string
+    platform: enum [ios, android, web]
+    refresh_token_hash: string
+    expires_at: timestamp
+    revoked_at: timestamp
+    last_seen_at: timestamp
+    ip_address_hash: string
+    user_agent: string
+    created_at: timestamp
+    updated_at: timestamp
+}
+
+ProfileMemberships {
+    id: UUID
+    profile_id: uuid reference to Profiles.id
+    user_id: uuid reference to User.id
+    role: enum [owner, parent, caregiver, child, viewer, editor]
+    permissions: json
+    status: enum [invited, active, revoked]
+    invited_by_user_id: uuid reference to User.id
+    accepted_at: timestamp
+    revoked_at: timestamp
+    created_at: timestamp
+    updated_at: timestamp
+}
+
+Medications {
+    id: UUID
+    profile_id: uuid reference to Profiles.id
+    created_by_user_id: uuid reference to User.id
+    name: string
+    dosage_text: string
+    instructions: string
+    start_date: date
+    end_date: date
+    visibility: enum [private, shared_with_caregivers]
+    status: enum [active, paused, ended]
+    notes_encrypted: string
+    created_at: timestamp
+    updated_at: timestamp
+}
+
+MedicationSchedules {
+    id: UUID
+    medication_id: uuid reference to Medications.id
+    profile_id: uuid reference to Profiles.id
+    schedule_type: enum [daily, weekly, interval, as_needed]
+    times_of_day: [time]
+    days_of_week: [int]
+    interval_hours: int
+    timezone: string
+    start_date: date
+    end_date: date
+    status: enum [active, paused, ended]
+    created_at: timestamp
+    updated_at: timestamp
+}
+
+MedicationLogs {
+    id: UUID
+    medication_id: uuid reference to Medications.id
+    medication_schedule_id: uuid reference to MedicationSchedules.id
+    profile_id: uuid reference to Profiles.id
+    reminder_instance_id: uuid reference to ReminderInstances.id
+    scheduled_for: timestamp
+    action: enum [taken, skipped, snoozed, missed]
+    action_at: timestamp
+    recorded_by_user_id: uuid reference to User.id
+    notes: string
+    created_at: timestamp
+    updated_at: timestamp
+}
+
+ReminderRules {
+    id: UUID
+    profile_id: uuid reference to Profiles.id
+    owner_service: enum [schedule, medication, custom]
+    owner_resource_id: uuid reference to ScheduleItem.id or MedicationSchedules.id
+    reminder_type: enum [appointment, medication, task, custom]
+    rule_kind: enum [absolute, relative, recurring]
+    remind_at: timestamp
+    offset_minutes: int
+    recurrence_rule: string
+    timezone: string
+    channels: [string]
+    status: enum [active, paused, cancelled]
+    created_at: timestamp
+    updated_at: timestamp
+}
+
+ReminderInstances {
+    id: UUID
+    reminder_rule_id: uuid reference to ReminderRules.id
+    profile_id: uuid reference to Profiles.id
+    scheduled_for: timestamp
+    status: enum [pending, due, sent, acknowledged, snoozed, missed, cancelled]
+    idempotency_key: string
+    acknowledged_at: timestamp
+    snoozed_until: timestamp
+    last_error: string
+    created_at: timestamp
+    updated_at: timestamp
+}
+
+NotificationDevices {
+    id: UUID
+    user_id: uuid reference to User.id
+    platform: enum [ios, android]
+    push_provider: enum [apns, fcm]
+    push_token_encrypted: string
+    app_version: string
+    locale: string
+    timezone: string
+    notification_permission_status: enum [allowed, denied, provisional, unknown]
+    last_seen_at: timestamp
+    created_at: timestamp
+    updated_at: timestamp
+}
+
+NotificationPreferences {
+    id: UUID
+    user_id: uuid reference to User.id
+    profile_id: uuid reference to Profiles.id
+    reminder_type: enum [all, medication, appointment, task]
+    channel: enum [push, sms, email, in_app]
+    enabled: boolean
+    quiet_hours_start: time
+    quiet_hours_end: time
+    fallback_priority: int
+    voice_enabled: boolean
+    created_at: timestamp
+    updated_at: timestamp
+}
+
+Notification {
+    id: UUID
+    reminder_instance_id: uuid reference to ReminderInstances.id
+    user_id: uuid reference to User.id
+    profile_id: uuid reference to Profiles.id
+    channel: enum [push, sms, email, in_app]
+    provider: enum [apns, fcm, sinch, twilio, ses, etc]
+    destination_hash: string
+    provider_message_id: string
+    status: enum [queued, sent, delivered, failed, skipped]
+    attempt_number: int
+    sent_at: timestamp
+    delivered_at: timestamp
+    failed_at: timestamp
+    failure_reason: string
+    idempotency_key: string
+    metadata: json
+    created_at: timestamp
+}
+
+ExternalCalendarEvents {
+    id: UUID
+    connected_account_id: uuid reference to ConnectedAccounts.id
+    profile_id: uuid reference to Profiles.id
+    provider_event_id: string
+    title: string
+    start_at: timestamp
+    end_at: timestamp
+    timezone: string
+    location: string
+    status: enum [active, cancelled]
+    last_seen_at: timestamp
+    raw_metadata: json
+    created_at: timestamp
+    updated_at: timestamp
+}
+
+EmailMessages {
+    id: UUID
+    connected_account_id: uuid reference to ConnectedAccounts.id
+    provider_message_id: string
+    subject: string
+    sender: string
+    received_at: timestamp
+    snippet: string
+    processing_status: enum [unprocessed, ignored, candidate_created, error]
+    processed_at: timestamp
+    metadata: json
+    created_at: timestamp
+    updated_at: timestamp
+}
+
+EventCandidates {
+    id: UUID
+    user_id: uuid reference to User.id
+    profile_id: uuid reference to Profiles.id
+    source_type: enum [email, calendar, text, voice]
+    source_message_id: uuid reference to EmailMessages.id
+    title: string
+    proposed_start_at: timestamp
+    proposed_end_at: timestamp
+    timezone: string
+    location: string
+    confidence_score: float
+    explanation: string
+    status: enum [pending, accepted, edited, dismissed, expired]
+    reviewed_by_user_id: uuid reference to User.id
+    reviewed_at: timestamp
+    created_schedule_item_id: uuid reference to ScheduleItem.id
+    created_at: timestamp
+    updated_at: timestamp
+}
+
+AssistantActionProposals {
+    id: UUID
+    user_id: uuid reference to User.id
+    profile_id: uuid reference to Profiles.id
+    input_channel: enum [text, voice, email]
+    action_type: enum [create_schedule_item, create_medication, create_reminder, update_schedule_item, etc]
+    proposed_payload: json
+    validation_status: enum [valid, needs_clarification, invalid]
+    confidence_score: float
+    model_name: string
+    prompt_version: string
+    status: enum [proposed, confirmed, rejected, expired, executed, failed]
+    confirmed_payload: json
+    created_resource_service: enum [schedule, medication, reminder]
+    created_resource_id: uuid reference to ScheduleItem.id or Medications.id or ReminderRules.id
+    created_at: timestamp
+    confirmed_at: timestamp
+    updated_at: timestamp
+}
+
+
+AuditLogs {
+    id: UUID
+    event_id: uuid reference to EventCandidates.id
+    actor_user_id: uuid reference to User.id
+    target_profile_id: uuid reference to Profiles.id
+    action: string
+    resource_service: enum [auth, profile, medication, schedule, etc]
+    resource_type: string
+    resource_id: uuid reference to ScheduleItem.id or Medications.id or ReminderRules.id
+    request_id: string
+    ip_address_hash: string
+    user_agent: string
+    metadata: json
+    created_at: timestamp
+    updated_at: timestamp
+}
+
+
+DailyDashboardItems {
+    id: UUID
+    user_id: uuid reference to User.id
+    profile_id: uuid reference to Profiles.id
+    item_date: date
+    item_type: enum [schedule_item, reminder_instance, medication_log, event_candidate]
+    source_service: enum [schedule, reminder, medication, ai]
+    source_resource_id: uuid reference to ScheduleItem.id or Medications.id or ReminderRules.id or EventCandidates.id
+    title: string
+    start_at: timestamp
+    end_at: timestamp
+    status: enum [active, completed, cancelled]
+    sort_order: int
+    payload: json
+    updated_at: timestamp
+}
+
+
+// font ----- Inter or SF Pro
+
+// Background: #F8FAF7                                                                                                                                                                                
+// Primary text: #12324A                                                                                                                                                                              
+// Secondary text: #4B6475                                                                                                                                                                            
+// Muted text: #7A8B95                                                                                                                                                                                
+// Primary button: #12324A                                                                                                                                                                            
+// Success/accessibility green: #2F7D5C                                                                                                                                                               
+// Soft green surface: #EEF7F1                                                                                                                                                                        
+// Accent yellow: #F2C94C                                                                                                                                                                             
+// Card background: #FFFFFF                                                                                                                                                                           
+// Card border: #E3EBE7  
